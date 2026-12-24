@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-powershell:
+    name: Verify Toolkit (${{ matrix.shell.name }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell:
+          - name: Windows PowerShell 5.1
+            executable: powershell
+            args: -NoProfile -ExecutionPolicy Bypass -File tests/Run-ToolkitVerification.ps1
+          - name: PowerShell 7+
+            executable: pwsh
+            args: -NoProfile -File tests/Run-ToolkitVerification.ps1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check PowerShell version
+        shell: pwsh
+        run: |
+          Write-Host "Running matrix leg: ${{ matrix.shell.name }}"
+          ${{ matrix.shell.executable }} -NoProfile -Command '$PSVersionTable'
+
+      - name: Validate PowerShell syntax across repository
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Recurse -Include *.ps1, *.psm1 -File
+          $failures = @()
+          foreach ($file in $files) {
+              $tokens = $null
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+              if ($errors -and $errors.Count -gt 0) {
+                  foreach ($err in $errors) {
+                      $failures += "$($file.FullName):$($err.Extent.StartLineNumber) - $($err.Message)"
+                  }
+              }
+          }
+          if ($failures.Count -gt 0) {
+              $failures | ForEach-Object { Write-Error $_ }
+              exit 1
+          }
+          Write-Host "AST syntax validation passed for $($files.Count) PowerShell files."
+
+      - name: Run toolkit verification suite against synthetic corpus
+        shell: pwsh
+        run: |
+          ${{ matrix.shell.executable }} ${{ matrix.shell.args }}

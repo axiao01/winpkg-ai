@@ -1,0 +1,37 @@
+# Local working & pipeline output directories
+tmp/
+out/
+output/
+artifacts/
+.winpkg-tmp/
+
+# Generated sandbox manifests & test results
+*.wsb
+!scripts/04-test/templates/sandbox-runner.wsb
+sandbox-results.json
+TestResults.xml
+
+# Installer binaries (prevent accidental commit of real vendor payloads)
+*.msi
+*.exe
+*.msp
+*.mst
+*.cab
+*.wim
+*.iso
+*.zip
+*.7z
+*.msix
+*.appx
+*.intunewin
+
+# Allow tiny synthetic dummy payloads inside the demo corpus
+!examples/synthetic-corpus/**
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
