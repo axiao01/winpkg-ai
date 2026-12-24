@@ -71,3 +71,9 @@ A common enterprise debate is **native installer detection** vs. **custom regist
   1. Native check passes (MSI ProductCode / file version >= target / Uninstall display name & version), **AND**
   2. Custom registry tattoo matches expected `Version` (and optional `PackageRevision`).
 - If an app self-updates (e.g., browsers like Chrome/Edge), use `>=` version comparison on the native check and avoid pinning the tattoo to an exact minor build that self-updates will invalidate.
+
+---
+
+## Related Guides
+
+- See [06 — Git Repository & Versioning Strategy](06-repo-and-versioning-strategy.md) for how to version your shared packaging framework (`SemVer`) independently from your application catalog and pin `frameworkVersion` per app without folder sprawl.

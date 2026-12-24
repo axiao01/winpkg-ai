@@ -89,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File .\tests\Run-ToolkitVerification.ps1
 
 | Path | Purpose |
 | :--- | :--- |
-| `docs/` | 5 enterprise modernization playbooks (roadmap, architecture, template strategy, 3-tier testing, security & governance) |
+| `docs/` | 6 enterprise modernization playbooks (roadmap, architecture, template strategy, 3-tier testing, security & governance, Git repo & versioning strategy) |
 | `scripts/01-extract/` | `Export-PackageCorpus.ps1` — extracts text/script files and inventories installer binaries |
 | `scripts/02-scrub/` | `Invoke-SecretScrub.ps1` — local secret & internal host redaction with leak-free reports |
 | `scripts/03-analyze/` | `Invoke-TemplateAstAudit.ps1` — PowerShell AST analyzer for dead code, template drift, registry ops, and readiness tiers |
@@ -99,6 +99,19 @@ powershell -ExecutionPolicy Bypass -File .\tests\Run-ToolkitVerification.ps1
 | `agents/templates/` | Fill-in `template-api-cheatsheet.md` for distilling monolithic templates into a 1–2 page reference |
 | `examples/synthetic-corpus/` | Self-contained synthetic legacy template and 3 realistic mock packages with dummy binaries and fake secrets |
 | `tests/` | `Run-ToolkitVerification.ps1` — zero-dependency syntax + end-to-end verification suite |
+
+---
+
+## Modernization Playbooks
+
+| Playbook | What It Covers |
+| :--- | :--- |
+| [01 — Modernization Roadmap](docs/01-modernization-roadmap.md) | 5-phase enterprise adoption plan from discovery to Pilot rollout |
+| [02 — Architecture & Artifact Contracts](docs/02-architecture.md) | End-to-end data flow and JSON/CSV schemas across all pipeline stages |
+| [03 — Template Modernization](docs/03-template-modernization.md) | Freezing 10k-line legacy templates, PSADT v4 / slim `.psm1` migration, dual MECM/Intune readiness, native + tattoo detection |
+| [04 — Three-Tier Testing Strategy](docs/04-testing-strategy.md) | Tier 1 (`SYSTEM` contract), Tier 2 (non-admin runtime smoke), and selective Tier 3 GUI testing |
+| [05 — Security & Governance](docs/05-security-and-governance.md) | Local secret scrubbing, vetted binary supply chain, PR gates, Authenticode signing, and ring promotion |
+| [06 — Git Repo & Versioning Strategy](docs/06-repo-and-versioning-strategy.md) | Shared Git repo vs. artifact storage, monorepo vs. 2-repo split, SemVer framework pinning, tag-based app versioning, and `manifest.yaml` |
 
 ---
 

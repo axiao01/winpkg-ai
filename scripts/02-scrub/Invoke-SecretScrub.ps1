@@ -206,7 +206,7 @@ foreach ($file in $allFiles) {
     $filesScanned++
     $rawContent = [System.IO.File]::ReadAllText($file.FullName)
     $lineSeparator = if ($rawContent.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $lines = $rawContent -split "\r?\n", -1
+    $lines = [regex]::Split($rawContent, "\r?\n")
     $fileWasModified = $false
 
     for ($i = 0; $i -lt $lines.Length; $i++) {

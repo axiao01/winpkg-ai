@@ -122,3 +122,9 @@ Follows the standard MECM / Intune Win32 PowerShell detection contract:
 - **Detected**: Writes a non-empty single-line status string to `STDOUT` (`Detected: <AppName> <AppVersion>`) and exits with code `0`.
 - **Not Detected**: Writes **nothing** to `STDOUT` and exits with code `0`.
 - **Execution safety**: Compatible with Windows PowerShell 5.1 and PowerShell 7+, checks both 64-bit and 32-bit (`WOW6432Node`) registry hives when inspecting native Uninstall entries, and handles version comparisons cleanly without throwing unhandled exceptions.
+
+---
+
+## Related Guides
+
+- For Git repository layout, binary artifact storage separation, `manifest.yaml` schema, and framework/app versioning across a packaging team, see [06 — Git Repository & Versioning Strategy](06-repo-and-versioning-strategy.md).
