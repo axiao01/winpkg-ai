@@ -1,0 +1,26 @@
+schemaVersion: "1.0"
+id: "sap-gui"
+vendor: "SAP"
+name: "SAP GUI 7.70"
+version: "7.70.11"
+packageRevision: 3
+status: "deprecated"
+owner: "@contoso/erp-app-owners"
+targets:
+  - "MECM"
+
+framework:
+  name: "Contoso.Packaging"
+  version: "1.3.2"
+  psadtVersion: "4.0.2"
+
+artifacts:
+  - fileName: "SAPGUI770_PL11_CorpPackage.exe"
+    type: "EXE"
+    uri: "https://artifacts.corp.example/winpkg/sap/sap-gui/7.70.11/SAPGUI770_PL11_CorpPackage.exe"
+    sha256: "AAAABBBBCCCCDDDDEEEEFFFF0000111122223333444455556666777788889999"
+
+registryTattoo:
+  path: "HKLM:\\SOFTWARE\\Contoso\\Packages\\SAP-GUI-770"
+  versionValue: "Version"
+  revisionValue: "PackageRevision"

@@ -15,11 +15,14 @@
       4. 04-test (Invoke-SandboxTest.ps1 -GenerateOnly): valid .wsb XML, offline Pester v5 staging,
          intermediate sandbox-results.json writes, PostUninstall Pester invocation, separate STDERR
          capture in Invoke-DetectionCheck, non-admin Tier 2 user runner, and fast-fail task polling.
-      5. 05-stage (New-MecmDetectionScript.ps1): valid AST, 4-part + Win32 comma version math,
-         RegistryView::Registry64/Registry32 usage, -PackageRevision, and -UninstallDisplayNamePattern.
+      5. 05-stage (New-MecmDetectionScript.ps1 & New-PackageCatalog.ps1): valid AST, 4-part + Win32
+         comma version math, RegistryView::Registry64/Registry32 usage, -PackageRevision,
+         -UninstallDisplayNamePattern, and CATALOG.md generation against examples/org-monorepo-blueprint.
       6. Real Pester v5 execution of scripts/04-test/pester/Package.Contract.Tests.ps1 (both
          PostInstall and PostUninstall phases) proving contract tests execute and pass instead of
          skipping during Pester v5 Discovery.
+      7. Optional PSScriptAnalyzer check across scripts/ and tests/ using .PSScriptAnalyzerSettings.psd1
+         (runs automatically when PSScriptAnalyzer is installed locally).
 
 .PARAMETER KeepTemp
     When specified, preserves the temporary verification directory after completion for inspection.
@@ -613,6 +616,67 @@ exit 0
         )
 
     # -------------------------------------------------------------------------
+    # 5b. Stage 5b: New-PackageCatalog.ps1 against examples/org-monorepo-blueprint
+    # -------------------------------------------------------------------------
+    Write-Host "`n--- Stage 5b: New-PackageCatalog.ps1 ---" -ForegroundColor Cyan
+    $catalogScript = Join-Path -Path $repoRoot -ChildPath 'scripts\05-stage\New-PackageCatalog.ps1'
+    $blueprintRoot = Join-Path -Path $repoRoot -ChildPath 'examples\org-monorepo-blueprint'
+    $blueprintPackages = Join-Path -Path $blueprintRoot -ChildPath 'packages'
+    $generatedCatalogPath = Join-Path -Path $stageOut -ChildPath 'CATALOG.md'
+
+    $catalogSummary = & $catalogScript -PackagesRoot $blueprintPackages -OutputPath $generatedCatalogPath
+    $catalogText = [System.IO.File]::ReadAllText($generatedCatalogPath)
+
+    Assert-Condition -Name 'New-PackageCatalog.ps1 reports accurate blueprint summary counts (3 total, 2 active, 1 deprecated, 3 MECM, 2 Intune)' `
+        -Condition (
+            $catalogSummary.TotalApps -eq 3 -and
+            $catalogSummary.ActiveApps -eq 2 -and
+            $catalogSummary.DeprecatedApps -eq 1 -and
+            $catalogSummary.MecmCoverage -eq 3 -and
+            $catalogSummary.IntuneCoverage -eq 2 -and
+            $catalogSummary.DualPlatformApps -eq 2
+        ) `
+        -FailureDetail "Summary: Total=$($catalogSummary.TotalApps), Active=$($catalogSummary.ActiveApps), Deprecated=$($catalogSummary.DeprecatedApps), MECM=$($catalogSummary.MecmCoverage), Intune=$($catalogSummary.IntuneCoverage)"
+
+    $expectedCatalogRows = @(
+        '| [7-Zip](packages/7-zip/7-zip/) | 7-Zip | `24.08` (r1) | MECM, Intune | `Contoso.Packaging@1.4.0` | `@contoso/endpoint-packaging` | Active |',
+        '| [Adobe Acrobat Reader](packages/adobe/acrobat-reader/) | Adobe | `24.005.20320` (r2) | MECM, Intune | `Contoso.Packaging@1.4.0` | `@contoso/workplace-apps` | Active |',
+        '| [SAP GUI 7.70](packages/sap/sap-gui/) | SAP | `7.70.11` (r3) | MECM | `Contoso.Packaging@1.3.2` | `@contoso/erp-app-owners` | Deprecated |'
+    )
+    $missingRows = New-Object System.Collections.Generic.List[string]
+    foreach ($expectedRow in $expectedCatalogRows) {
+        if (-not $catalogText.Contains($expectedRow)) {
+            $missingRows.Add($expectedRow)
+        }
+    }
+    Assert-Condition -Name 'Generated CATALOG.md renders all 3 blueprint apps with exact versions/revs, targets, framework pins, owners, statuses, and relative links' `
+        -Condition (
+            $missingRows.Count -eq 0 -and
+            $catalogText.Contains('| **Total Applications** | 3 |') -and
+            $catalogText.Contains('| **Active** | 2 |') -and
+            $catalogText.Contains('| **Deprecated** | 1 |') -and
+            $catalogText.Contains('| **MECM Coverage** | 3 |') -and
+            $catalogText.Contains('| **Intune Coverage** | 2 |')
+        ) `
+        -FailureDetail ('Missing expected rows: ' + ($missingRows -join '; '))
+
+    # Verify passing blueprint root (parent of packages/) produces identical output without doubling packages/
+    $generatedFromRootPath = Join-Path -Path $stageOut -ChildPath 'CATALOG-from-root.md'
+    $null = & $catalogScript -PackagesRoot $blueprintRoot -OutputPath $generatedFromRootPath
+    $catalogFromRootText = [System.IO.File]::ReadAllText($generatedFromRootPath)
+    Assert-Condition -Name 'New-PackageCatalog.ps1 resolves repo root containing packages/ identically without doubling relative link prefixes' `
+        -Condition (($catalogFromRootText -replace "\r\n", "`n") -eq ($catalogText -replace "\r\n", "`n"))
+
+    # Verify committed blueprint CATALOG.md matches generator output
+    $committedCatalogPath = Join-Path -Path $blueprintRoot -ChildPath 'CATALOG.md'
+    $committedCatalogText = if (Test-Path -LiteralPath $committedCatalogPath -PathType Leaf) {
+        [System.IO.File]::ReadAllText($committedCatalogPath)
+    }
+    else { '' }
+    Assert-Condition -Name 'Committed examples/org-monorepo-blueprint/CATALOG.md is up to date with New-PackageCatalog.ps1' `
+        -Condition (($committedCatalogText -replace "\r\n", "`n") -eq ($catalogText -replace "\r\n", "`n"))
+
+    # -------------------------------------------------------------------------
     # 6. Stage 6: Real Pester v5 Execution of Package.Contract.Tests.ps1
     # -------------------------------------------------------------------------
     Write-Host "`n--- Stage 6: Pester v5 Execution (Package.Contract.Tests.ps1) ---" -ForegroundColor Cyan
@@ -762,6 +826,25 @@ exit 0
         Assert-Condition -Name "Pester v5 ($($pesterV5.Version)) PostUninstall contract tests executed and passed (Passed=$($uninstallRun.PassedCount), Failed=$($uninstallRun.FailedCount))" `
             -Condition ($uninstallRun.PassedCount -eq 4 -and $uninstallRun.FailedCount -eq 0) `
             -FailureDetail "Expected 4 passed and 0 failed; got Passed=$($uninstallRun.PassedCount), Failed=$($uninstallRun.FailedCount), Skipped=$($uninstallRun.SkippedCount)"
+    }
+
+    # -------------------------------------------------------------------------
+    # 7. Stage 7: PSScriptAnalyzer Check (when installed locally; runs after Pester v5 to avoid v6 autoload conflict)
+    # -------------------------------------------------------------------------
+    $psaModule = Get-Module -ListAvailable -Name PSScriptAnalyzer | Sort-Object Version -Descending | Select-Object -First 1
+    if ($null -ne $psaModule) {
+        Write-Host "`n--- Stage 7: PSScriptAnalyzer ($($psaModule.Version)) ---" -ForegroundColor Cyan
+        Import-Module -Name PSScriptAnalyzer -Force
+        $psaSettings = Join-Path -Path $repoRoot -ChildPath '.PSScriptAnalyzerSettings.psd1'
+        $psaFindings = @()
+        foreach ($psaTarget in @('scripts', 'tests')) {
+            $targetPath = Join-Path -Path $repoRoot -ChildPath $psaTarget
+            $psaFindings += @(Invoke-ScriptAnalyzer -Path $targetPath -Recurse -Settings $psaSettings)
+        }
+        $psaSummary = ($psaFindings | ForEach-Object { "$($_.ScriptName):$($_.Line) [$($_.Severity)] $($_.RuleName)" }) -join '; '
+        Assert-Condition -Name 'PSScriptAnalyzer reports zero errors and zero warnings across scripts/ and tests/' `
+            -Condition ($psaFindings.Count -eq 0) `
+            -FailureDetail $psaSummary
     }
 }
 finally {

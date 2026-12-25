@@ -1,0 +1,32 @@
+schemaVersion: "1.0"
+id: "acrobat-reader"
+vendor: "Adobe"
+name: "Adobe Acrobat Reader"
+version: "24.005.20320"
+packageRevision: 2
+status: "active"
+owner: "@contoso/workplace-apps"
+targets:
+  - "MECM"
+  - "Intune"
+
+framework:
+  name: "Contoso.Packaging"
+  version: "1.4.0"
+  psadtVersion: "4.0.5"
+
+artifacts:
+  - fileName: "AcroRdrDCx642400520320_MUI.msi"
+    type: "MSI"
+    uri: "https://artifacts.corp.example/winpkg/adobe/acrobat-reader/24.005.20320/AcroRdrDCx642400520320_MUI.msi"
+    sha256: "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210"
+    productCode: "{AC76BA86-7AD7-FFFF-7B44-AC0F074E4100}"
+  - fileName: "Contoso-AcroRdrDC.mst"
+    type: "MSI-Transform"
+    uri: "https://artifacts.corp.example/winpkg/adobe/acrobat-reader/24.005.20320/Contoso-AcroRdrDC.mst"
+    sha256: "1111222233334444555566667777888899990000AAAABBBBCCCCDDDDEEEEFFFF"
+
+registryTattoo:
+  path: "HKLM:\\SOFTWARE\\Contoso\\Packages\\Adobe-Acrobat-Reader"
+  versionValue: "Version"
+  revisionValue: "PackageRevision"

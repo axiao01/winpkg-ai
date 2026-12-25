@@ -79,6 +79,11 @@ cd winpkg-ai
     -RegistryTattooPath "HKLM:\SOFTWARE\Contoso\Packages\SampleApp-MSI" `
     -OutputPath .\tmp\05-stage\Detect-SampleAppMSI.ps1
 
+# 7. Generate a browsable Markdown CATALOG.md from per-app manifest.yaml files
+.\scripts\05-stage\New-PackageCatalog.ps1 `
+    -PackagesRoot .\examples\org-monorepo-blueprint\packages `
+    -OutputPath .\tmp\05-stage\CATALOG.md
+
 # Or run the full automated verification suite in one command:
 powershell -ExecutionPolicy Bypass -File .\tests\Run-ToolkitVerification.ps1
 ```
@@ -94,10 +99,11 @@ powershell -ExecutionPolicy Bypass -File .\tests\Run-ToolkitVerification.ps1
 | `scripts/02-scrub/` | `Invoke-SecretScrub.ps1` — local secret & internal host redaction with leak-free reports |
 | `scripts/03-analyze/` | `Invoke-TemplateAstAudit.ps1` — PowerShell AST analyzer for dead code, template drift, registry ops, and readiness tiers |
 | `scripts/04-test/` | `Invoke-SandboxTest.ps1`, `.wsb` template, and Pester v5 `Package.Contract.Tests.ps1` (Tier 1 & Tier 2) |
-| `scripts/05-stage/` | `New-MecmDetectionScript.ps1` — standardized native + registry tattoo detection generator |
+| `scripts/05-stage/` | `New-MecmDetectionScript.ps1` (standardized native + registry tattoo detection generator) & `New-PackageCatalog.ps1` (auto-generates root `CATALOG.md` from `manifest.yaml` files) |
 | `agents/skills/` | Agent-agnostic `SKILL.md` playbooks (`corpus-researcher`, `app-packager`, `test-debugger`) |
 | `agents/templates/` | Fill-in `template-api-cheatsheet.md` for distilling monolithic templates into a 1–2 page reference |
 | `examples/synthetic-corpus/` | Self-contained synthetic legacy template and 3 realistic mock packages with dummy binaries and fake secrets |
+| `examples/org-monorepo-blueprint/` | Copy-paste-ready mini `vendor-app-packages` blueprint (`CODEOWNERS`, auto-generated `CATALOG.md`, and 3 sample apps with `manifest.yaml` + `README.md`) |
 | `tests/` | `Run-ToolkitVerification.ps1` — zero-dependency syntax + end-to-end verification suite |
 
 ---
@@ -108,10 +114,10 @@ powershell -ExecutionPolicy Bypass -File .\tests\Run-ToolkitVerification.ps1
 | :--- | :--- |
 | [01 — Modernization Roadmap](docs/01-modernization-roadmap.md) | 5-phase enterprise adoption plan from discovery to Pilot rollout |
 | [02 — Architecture & Artifact Contracts](docs/02-architecture.md) | End-to-end data flow and JSON/CSV schemas across all pipeline stages |
-| [03 — Template Modernization](docs/03-template-modernization.md) | Freezing 10k-line legacy templates, PSADT v4 / slim `.psm1` migration, dual MECM/Intune readiness, native + tattoo detection |
+| [03 — Template Modernization](docs/03-template-modernization.md) | Freezing 10k-line legacy templates, 3-layer shared library strategy (PSADT v4 + thin company `.psm1` + per-app wrappers), Rule of 3, framework pinning/bundling, dual MECM/Intune readiness, native + tattoo detection |
 | [04 — Three-Tier Testing Strategy](docs/04-testing-strategy.md) | Tier 1 (`SYSTEM` contract), Tier 2 (non-admin runtime smoke), and selective Tier 3 GUI testing |
 | [05 — Security & Governance](docs/05-security-and-governance.md) | Local secret scrubbing, vetted binary supply chain, PR gates, Authenticode signing, and ring promotion |
-| [06 — Git Repo & Versioning Strategy](docs/06-repo-and-versioning-strategy.md) | Shared Git repo vs. artifact storage, monorepo vs. 2-repo split, SemVer framework pinning, tag-based app versioning, and `manifest.yaml` |
+| [06 — Git Repo & Versioning Strategy](docs/06-repo-and-versioning-strategy.md) | Enterprise 2–3 repo GitHub org layout, scaling 1 shared vendor-app repo to 500+ apps, auto-generated `CATALOG.md`, 6-file per-app layout, `manifest.yaml` App Identity Card, side-by-side editions, and safe retirement |
 
 ---
 

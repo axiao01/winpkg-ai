@@ -1,0 +1,12 @@
+# Default owners for the shared vendor-app-packages monorepo
+* @contoso/endpoint-packaging
+
+# Protect CI/CD workflows, shared catalog, and AI agent skills
+/.github/ @contoso/endpoint-platform-leads
+/agents/ @contoso/endpoint-platform-leads
+/CATALOG.md @contoso/endpoint-packaging
+
+# Per-vendor / business-unit package ownership
+/packages/7-zip/ @contoso/endpoint-packaging
+/packages/adobe/ @contoso/workplace-apps
+/packages/sap/ @contoso/erp-app-owners
