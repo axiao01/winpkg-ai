@@ -7,6 +7,37 @@ on:
     branches: [ main ]
 
 jobs:
+  script-analyzer:
+    name: PSScriptAnalyzer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+              Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -Repository PSGallery
+          }
+          Get-Module -ListAvailable -Name PSScriptAnalyzer | Select-Object Name, Version, ModuleBase
+
+      - name: Run PSScriptAnalyzer across scripts and tests
+        shell: pwsh
+        run: |
+          Import-Module PSScriptAnalyzer -Force
+          $findings = @()
+          foreach ($target in @('scripts', 'tests')) {
+              $findings += Invoke-ScriptAnalyzer -Path $target -Recurse -Settings .PSScriptAnalyzerSettings.psd1
+          }
+          if ($findings.Count -gt 0) {
+              $findings | Format-Table ScriptName, Line, Severity, RuleName, Message -AutoSize
+              Write-Error "PSScriptAnalyzer reported $($findings.Count) issue(s)."
+              exit 1
+          }
+          Write-Host 'PSScriptAnalyzer passed with zero errors or warnings across scripts/ and tests/.'
+
   verify-powershell:
     name: Verify Toolkit (${{ matrix.shell.name }})
     runs-on: windows-latest
@@ -16,10 +47,10 @@ jobs:
         shell:
           - name: Windows PowerShell 5.1
             executable: powershell
-            args: -NoProfile -ExecutionPolicy Bypass -File tests/Run-ToolkitVerification.ps1
+            args: -NoProfile -ExecutionPolicy Bypass -File tests/Run-ToolkitVerification.ps1 -RequirePester
           - name: PowerShell 7+
             executable: pwsh
-            args: -NoProfile -File tests/Run-ToolkitVerification.ps1
+            args: -NoProfile -File tests/Run-ToolkitVerification.ps1 -RequirePester
 
     steps:
       - name: Checkout repository
@@ -30,6 +61,22 @@ jobs:
         run: |
           Write-Host "Running matrix leg: ${{ matrix.shell.name }}"
           ${{ matrix.shell.executable }} -NoProfile -Command '$PSVersionTable'
+
+      - name: Install Pester v5
+        shell: pwsh
+        run: |
+          ${{ matrix.shell.executable }} -NoProfile -Command '
+            $ErrorActionPreference = "Stop"
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            if ($PSVersionTable.PSVersion.Major -lt 6) {
+                Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null
+            }
+            $existing = Get-Module -ListAvailable -Name Pester | Where-Object { $_.Version.Major -eq 5 }
+            if (-not $existing) {
+                Install-Module -Name Pester -MinimumVersion 5.0.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+            }
+            Get-Module -ListAvailable -Name Pester | Where-Object { $_.Version.Major -eq 5 } | Select-Object Name, Version, ModuleBase
+          '
 
       - name: Validate PowerShell syntax across repository
         shell: pwsh
@@ -52,7 +99,7 @@ jobs:
           }
           Write-Host "AST syntax validation passed for $($files.Count) PowerShell files."
 
-      - name: Run toolkit verification suite against synthetic corpus
+      - name: Run toolkit verification suite against synthetic corpus (with Pester v5)
         shell: pwsh
         run: |
           ${{ matrix.shell.executable }} ${{ matrix.shell.args }}

@@ -130,7 +130,7 @@ See [SECURITY.md](SECURITY.md) and [docs/05-security-and-governance.md](docs/05-
 
 ## Roadmap
 
-- **v0.1 (Current)**: Local extraction, secret scrubbing, AST template auditing, Windows Sandbox `SYSTEM` harness generator, Pester Tier 1/2 contract template, MECM detection generator, 3 agent skills, playbooks, synthetic demo corpus, and CI verification.
+- **v0.1.1 (Current)**: Hardened release adding Pester v5 Discovery & full PostInstall/PostUninstall contract execution, offline Pester v5 sandbox staging, non-admin Tier 2 smoke execution, multi-line PEM & syntax-safe `REDACTED_*` secret scrubbing (`-CustomRulesPath`, `-InternalDomains`), WOW64-safe 64-bit registry + 4-part version normalization in MECM detection scripts (`-PackageRevision`, `-UninstallDisplayNamePattern`), and PSScriptAnalyzer + Pester v5 CI enforcement.
 - **v0.2**: Intune `.intunewin` packaging wrapper, PSADT v4 scaffolding templates, and MSI property/ProductCode local metadata inspector (`WindowsInstaller.Installer` COM).
 - **v0.3**: Optional Tier 3 GUI smoke adapters (FlaUI / Playwright examples), upgrade-from-previous-version matrix runner, and Hyper-V / Azure Dev Box ephemeral runner backends.
 

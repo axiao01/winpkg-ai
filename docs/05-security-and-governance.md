@@ -12,7 +12,7 @@ Before any packaging script or configuration file is exposed to an AI agent (esp
 
 1. **Extract text only**: Run `scripts/01-extract/Export-PackageCorpus.ps1` so binaries never leave your internal file share.
 2. **Scrub locally**: Run `scripts/02-scrub/Invoke-SecretScrub.ps1 -RedactInternalHosts` on an internal workstation or runner.
-   - Replaces license/product keys, hardcoded passwords, API tokens, bearer tokens, JWTs, private key blocks, and database connection string passwords with deterministic placeholders (`<REDACTED:PASSWORD>`, `<REDACTED:LICENSE_KEY>`, etc.).
+   - Replaces multi-line PEM private keys, license/product keys, hardcoded passwords, `ConvertTo-SecureString -AsPlainText` secrets, API/SAS tokens, Basic/Bearer Authorization headers, JWTs, and database connection string passwords with syntax-safe deterministic placeholders (`REDACTED_PASSWORD`, `REDACTED_LICENSE_KEY`, `REDACTED_PRIVATE_KEY`, etc.).
    - Preserves PowerShell syntax and legitimate MSI ProductCode GUIDs so downstream AST analysis still works accurately.
    - Optionally redacts internal UNC paths (`\\server\share`), private FQDNs (`*.corp`, `*.local`, `*.internal`), and RFC1918 IPv4 addresses.
 3. **Zero-leak reporting**: `redaction-report.json` and `redaction-report.md` record only file paths, line numbers, and matched rule names—never raw secret values.

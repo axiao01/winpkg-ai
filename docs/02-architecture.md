@@ -53,7 +53,7 @@ Produced by `scripts/01-extract/Export-PackageCorpus.ps1` at `<OutputPath>\inven
 | `FileName` | string | File name including extension (`setup.msi`) |
 | `Extension` | string | Lowercase file extension (`.msi`, `.exe`, `.mst`, `.cab`, etc.) |
 | `SizeBytes` | int64 | File size in bytes |
-| `InferredInstallerType` | string | Heuristic type: `MSI`, `MSI-Transform`, `MSI-Patch`, `EXE`, `MSIX`, `Archive`, `OversizedText`, or `Binary` |
+| `InferredInstallerType` | string | Heuristic type: `MSI`, `MSI-Transform`, `MSI-Patch`, `EXE`, `MSIX`, `IntuneWin32`, `Archive`, `OversizedText`, or `Binary` |
 
 ### 2. Redaction Report (`redaction-report.json` & `redaction-report.md`)
 Produced by `scripts/02-scrub/Invoke-SecretScrub.ps1`.
@@ -64,6 +64,8 @@ Produced by `scripts/02-scrub/Invoke-SecretScrub.ps1`.
 {
   "GeneratedAtUtc": "2026-12-23T00:00:00Z",
   "RedactInternalHosts": true,
+  "InternalDomains": [],
+  "CustomRulesLoaded": 0,
   "Summary": {
     "FilesScanned": 8,
     "FilesModified": 4,
@@ -79,7 +81,7 @@ Produced by `scripts/02-scrub/Invoke-SecretScrub.ps1`.
       "File": "packages/SampleApp-MSI/Deploy-SampleAppMSI.ps1",
       "LineNumber": 18,
       "Rule": "LICENSE_KEY",
-      "Placeholder": "<REDACTED:LICENSE_KEY>"
+      "Placeholder": "REDACTED_LICENSE_KEY"
     }
   ]
 }
@@ -93,11 +95,11 @@ Top-level JSON structure:
 - `ReferenceTemplate`: `{ RelativePath, FileName, Sha256, TotalFunctionsDefined }`.
 - `Summary`: `{ TotalPackagesAnalyzed, TotalScriptsParsed, ParseErrorCount, ActiveFunctionCount, UnusedFunctionCount, TemplateCopiesFound, DriftedTemplateCount, TierCounts }`.
 - `TemplateFunctions`:
-  - `Active`: Array of `{ FunctionName, CallCount, CallingPackages[], CallingFiles[] }`.
-  - `Unused`: Array of `{ FunctionName, CallCount: 0, CallingPackages: [], CallingFiles: [] }`.
+  - `Active`: Array of `{ FunctionName, CallCount, Status, CallingPackages[], CallingFiles[] }`.
+  - `Unused`: Array of `{ FunctionName, CallCount: 0, Status: "Unused", CallingPackages: [], CallingFiles: [] }`.
 - `TemplateDrift`: Array of `{ PackageName, RelativePath, Sha256, MatchesReference, DriftStatus }` (`Identical` or `Drifted`).
 - `RegistryOperations`: Array of `{ PackageName, RelativePath, LineNumber, Operation, Command, RegistryPath }`.
-- `Packages`: Array of `{ PackageName, Scripts[], InstallerPatterns[], RegistryPaths[], TemplateDriftStatus, ComplexitySignals[], ReadinessTier, Reasoning }`.
+- `Packages`: Array of `{ PackageName, Scripts[], InstallerPatterns[], RegistryPaths[], TemplateDriftStatus, ComplexitySignals[], ComplexityScore, ReadinessTier, Reasoning }`.
 - `ParseErrors`: Array of `{ RelativePath, LineNumber, Message }`.
 
 ### 4. Windows Sandbox Run Bundle (`sandbox-run.wsb` + `sandbox-results.json`)
@@ -108,11 +110,14 @@ Produced by `scripts/04-test/Invoke-SandboxTest.ps1` and executed inside Windows
   - Generated harness + Pester suite -> `C:\Harness` (`ReadOnly = true`)
   - Output folder -> `C:\TestOutput` (`ReadOnly = false`)
 - `sandbox-results.json`: Structured summary emitted to `C:\TestOutput\sandbox-results.json` containing:
-  - `Install`: `{ ExitCode, DurationSeconds, LogFile, Context: "NT AUTHORITY\SYSTEM" }`
-  - `DetectionPostInstall`: `{ ExitCode, Stdout, Detected: true/false }`
-  - `PesterTier1And2`: `{ Passed, Failed, Skipped, ResultsXml }`
-  - `Uninstall`: `{ ExitCode, DurationSeconds, LogFile, Context: "NT AUTHORITY\SYSTEM" }`
-  - `DetectionPostUninstall`: `{ ExitCode, Stdout, Detected: true/false }`
+  - `StartedAtUtc` / `CompletedAtUtc`: ISO-8601 UTC timestamps.
+  - `Install`: `{ Context: "NT AUTHORITY\SYSTEM", ExitCode, DurationSeconds, LogFile, LastTaskResult, TaskCrashed, TimedOut, Diagnostic }`
+  - `DetectionPostInstall`: `{ ExitCode, Stdout, Stderr, HasError, Detected }`
+  - `PesterTier1And2`: `{ Status, Passed, Failed, Skipped, ResultsXml }` (or `Error` if Pester v5 is unavailable)
+  - `PesterTier2NonAdmin`: `{ Context, IsAdmin, Passed, Failed, Skipped, ResultsXml, Error }` (when `SmokeTest` is configured)
+  - `Uninstall`: `{ Context: "NT AUTHORITY\SYSTEM", ExitCode, DurationSeconds, LogFile, LastTaskResult, TaskCrashed, TimedOut, Diagnostic }`
+  - `DetectionPostUninstall`: `{ ExitCode, Stdout, Stderr, HasError, Detected }`
+  - `PesterPostUninstall`: `{ Status, Passed, Failed, Skipped, ResultsXml }`
   - `OverallPassed`: boolean
 
 ### 5. MECM / Intune Detection Script (`Detect-<App>.ps1`)
@@ -121,7 +126,7 @@ Produced by `scripts/05-stage/New-MecmDetectionScript.ps1`.
 Follows the standard MECM / Intune Win32 PowerShell detection contract:
 - **Detected**: Writes a non-empty single-line status string to `STDOUT` (`Detected: <AppName> <AppVersion>`) and exits with code `0`.
 - **Not Detected**: Writes **nothing** to `STDOUT` and exits with code `0`.
-- **Execution safety**: Compatible with Windows PowerShell 5.1 and PowerShell 7+, checks both 64-bit and 32-bit (`WOW6432Node`) registry hives when inspecting native Uninstall entries, and handles version comparisons cleanly without throwing unhandled exceptions.
+- **Execution safety**: Compatible with Windows PowerShell 5.1 and PowerShell 7+, uses `[Microsoft.Win32.RegistryKey]::OpenBaseKey` with explicit `Registry64` and `Registry32` views (preventing WOW64 redirection bugs in 32-bit MECM/Intune hosts), normalizes 1/2/3/4-part and comma-separated Win32 versions, and supports optional `-PackageRevision` and `-UninstallDisplayNamePattern` checks without throwing unhandled exceptions.
 
 ---
 

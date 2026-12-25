@@ -22,7 +22,7 @@ Most enterprises store application packages on a central SMB share (`\\sccm-sour
 
 1. **Extract scripts only**: Run `Export-PackageCorpus.ps1` locally against a read-only snapshot or mirror of the package share. This produces a compact text-only directory tree plus `inventory.csv` cataloging every installer binary by package, extension, size, and inferred type.
 2. **Scrub secrets locally**: Run `Invoke-SecretScrub.ps1 -RedactInternalHosts` on the extracted corpus before any AI coding agent touches the files.
-3. **Audit redactions**: Review `redaction-report.md` to confirm product keys, embedded passwords, connection strings, tokens, and internal UNC paths/FQDNs were replaced cleanly. Add organization-specific regex rules if you use custom credential patterns.
+3. **Audit redactions**: Review `redaction-report.md` to confirm product keys, embedded passwords, connection strings, tokens, and internal UNC paths/FQDNs were replaced cleanly with syntax-safe `REDACTED_*` tokens. Pass `-CustomRulesPath` and `-InternalDomains` for organization-specific credential patterns and internal domain suffixes.
 
 > **Key Outcome**: You now have a portable, safe, megabyte-scale representation of your entire packaging estate that can be inspected programmatically and by AI agents without touching vendor binaries or secrets.
 
