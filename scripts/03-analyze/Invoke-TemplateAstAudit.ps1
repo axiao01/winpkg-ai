@@ -190,7 +190,7 @@ $templateDriftList = New-Object System.Collections.Generic.List[object]
 $registryOps = New-Object System.Collections.Generic.List[object]
 $packageMap = @{}
 
-function Ensure-PackageEntry {
+function Initialize-PackageEntry {
     param([string]$PkgName)
     if (-not $packageMap.ContainsKey($PkgName)) {
         $packageMap[$PkgName] = @{
@@ -220,7 +220,7 @@ foreach ($cfgFile in $nonPsFiles) {
     $cfgRel = Get-NormalizedRelativePath -BasePath $resolvedCorpus -FullPath $cfgFile.FullName
     $cfgPkg = Get-LogicalPackageName -RelativePath $cfgRel
     if ($cfgPkg -ne '(Root)') {
-        $pEntry = Ensure-PackageEntry -PkgName $cfgPkg
+        $pEntry = Initialize-PackageEntry -PkgName $cfgPkg
         $pEntry.HasConfigMutation = $true
     }
 }
@@ -247,7 +247,7 @@ foreach ($file in $allPsFiles) {
         })
 
         if ($pkgName -ne '(Root)') {
-            $pkgEntry = Ensure-PackageEntry -PkgName $pkgName
+            $pkgEntry = Initialize-PackageEntry -PkgName $pkgName
             $pkgEntry.TemplateDriftStatus = $driftStatus
         }
         continue
@@ -275,7 +275,7 @@ foreach ($file in $allPsFiles) {
 
     $pkgEntry = $null
     if ($pkgName -ne '(Root)') {
-        $pkgEntry = Ensure-PackageEntry -PkgName $pkgName
+        $pkgEntry = Initialize-PackageEntry -PkgName $pkgName
         $pkgEntry.Scripts.Add($relPath)
     }
 
@@ -644,6 +644,18 @@ if ($registryOps.Count -gt 0) {
 }
 else {
     [void]$md.AppendLine('_No registry operations detected._')
+}
+
+if ($parseErrors.Count -gt 0) {
+    [void]$md.AppendLine('')
+    [void]$md.AppendLine('## 6. Parse Errors')
+    [void]$md.AppendLine('')
+    [void]$md.AppendLine('| File | Line | Message |')
+    [void]$md.AppendLine('| :--- | ---: | :--- |')
+    foreach ($pe in ($parseErrors | Sort-Object -Property RelativePath, LineNumber)) {
+        $safeMsg = ([string]$pe.Message -replace '\|', '\|' -replace '\r?\n', ' ')
+        [void]$md.AppendLine("| ``$($pe.RelativePath)`` | $($pe.LineNumber) | $safeMsg |")
+    }
 }
 
 [System.IO.File]::WriteAllText($mdPath, $md.ToString(), $utf8NoBom)
