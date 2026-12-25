@@ -1,0 +1,28 @@
+schemaVersion: "1.0"
+id: "7-zip"
+vendor: "7-Zip"
+name: "7-Zip"
+version: "24.08"
+packageRevision: 1
+status: "active"
+owner: "@contoso/endpoint-packaging"
+targets:
+  - "MECM"
+  - "Intune"
+
+framework:
+  name: "Contoso.Packaging"
+  version: "1.4.0"
+  psadtVersion: "4.0.5"
+
+artifacts:
+  - fileName: "7z2408-x64.msi"
+    type: "MSI"
+    uri: "https://artifacts.corp.example/winpkg/7-zip/24.08/7z2408-x64.msi"
+    sha256: "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+    productCode: "{23170F69-40C1-2702-2408-000001000000}"
+
+registryTattoo:
+  path: "HKLM:\\SOFTWARE\\Contoso\\Packages\\7-Zip"
+  versionValue: "Version"
+  revisionValue: "PackageRevision"

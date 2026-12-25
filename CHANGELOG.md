@@ -5,6 +5,21 @@ All notable changes to `winpkg-ai` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Auto-Generated Package Catalog Script (`scripts/05-stage/New-PackageCatalog.ps1`)**:
+  - Pure PowerShell (Windows PowerShell 5.1 & PowerShell 7+, zero external dependencies) generator that parses per-app `manifest.yaml` files and emits a sorted, clickable Markdown `CATALOG.md` with summary metrics (total apps, active vs. deprecated counts, MECM/Intune coverage).
+- **Enterprise Monorepo Blueprint (`examples/org-monorepo-blueprint/`)**:
+  - Copy-paste-ready mini `vendor-app-packages` example featuring `CODEOWNERS`, auto-generated `CATALOG.md`, and 3 sample applications (`7-zip/7-zip`, `adobe/acrobat-reader`, `sap/sap-gui`) demonstrating `manifest.yaml` App Identity Cards, framework version pinning, dual-platform vs. MECM-only targets, and deprecation metadata.
+- **Verification Coverage (`tests/Run-ToolkitVerification.ps1`)**:
+  - Added automated assertions verifying `New-PackageCatalog.ps1` against `examples/org-monorepo-blueprint/packages` (and blueprint root auto-detection), blueprint `CATALOG.md` freshness, and optional local `PSScriptAnalyzer` validation.
+
+### Changed
+- **Expanded Enterprise Architecture Playbooks (`docs/06-repo-and-versioning-strategy.md`, `docs/03-template-modernization.md`, `README.md`)**:
+  - Documented the recommended 2–3 repo GitHub org layout (`packaging-framework`, `vendor-app-packages`, optional `restricted-app-packages`, in-house apps with dev teams), scaling one shared vendor-app repo to 500+ apps, auto-generated `CATALOG.md`, standard 6-file per-app folder layout, `manifest.yaml` App Identity Card, side-by-side editions/versions, and safe `deprecated` -> `archive/` retirement.
+  - Added the **3-Layer Shared Library Abstraction Strategy** (PSADT v4 base engine, thin internal company `.psm1` module, per-app wrapper), the **Rule of 3** anti-bloat principle, and mandatory framework pinning + CI build-time bundling operational rules.
+
 ## [0.1.1] - 2026-12-25
 
 ### Fixed
